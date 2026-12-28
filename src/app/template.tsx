@@ -7,6 +7,7 @@ import logoWhite from '@/public/logo-white.svg';
 import Image from 'next/image';
 import { trpc } from '@/utils/trpc';
 import { RecoilRoot } from 'recoil';
+import { MoonrakerAuthProvider } from '@/components/moonraker-auth-provider';
 import { SyncWithMoonraker } from '@/components/sync-with-moonraker';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 import { HeroPattern } from '@/components/common/patterns';
@@ -113,4 +114,10 @@ function Template({ children }: { children: React.ReactNode }) {
 	);
 }
 
-export default trpc.withTRPC(Template);
+const AuthorizedTemplate = (props: React.PropsWithChildren) => (
+	<MoonrakerAuthProvider>
+		<Template>{props.children}</Template>
+	</MoonrakerAuthProvider>
+);
+
+export default trpc.withTRPC(AuthorizedTemplate);

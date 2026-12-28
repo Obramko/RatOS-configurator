@@ -1,5 +1,6 @@
 /* eslint-disable no-console */
 import { getHost } from '@/helpers/util';
+import { authFetch } from '@/moonraker/auth';
 import { MoonrakerDBItemResponse } from '@/moonraker/types';
 
 /**
@@ -7,7 +8,7 @@ import { MoonrakerDBItemResponse } from '@/moonraker/types';
  * about the saved settings, so it must stop the migration instead of being taken for an empty database.
  */
 const moonrakerFetch = async (url: string, init?: RequestInit) => {
-	const res = await window.fetch(url, init);
+	const res = await authFetch(url, init);
 	if (!res.ok && res.status !== 404) {
 		throw new Error(`Moonraker database request failed with HTTP status ${res.status}`);
 	}

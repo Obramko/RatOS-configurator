@@ -242,6 +242,9 @@ importers:
       luxon:
         specifier: ^3.4.4
         version: 3.4.4
+      md5:
+        specifier: ^2.3.0
+        version: 2.3.0
       mini-svg-data-uri:
         specifier: ^1.4.4
         version: 1.4.4
@@ -405,6 +408,9 @@ importers:
       '@types/luxon':
         specifier: ^3.4.2
         version: 3.4.2
+      '@types/md5':
+        specifier: ^2.3.5
+        version: 2.3.6
       '@types/node':
         specifier: 18.19.4
         version: 18.19.4
@@ -2040,6 +2046,9 @@ packages:
 
   '@types/luxon@3.4.2':
     resolution: {integrity: sha512-TifLZlFudklWlMBfhubvgqTXRzLDI5pCbGa4P8a3wPyUQSW+1xQ5eDsreP9DWHX3tjq1ke96uYG/nwundroWcA==}
+
+  '@types/md5@2.3.6':
+    resolution: {integrity: sha512-WD69gNXtRBnpknfZcb4TRQ0XJQbUPZcai/Qdhmka3sxUR3Et8NrXoeAoknG/LghYHTf4ve795rInVYHBTQdNVA==}
 
   '@types/ndjson@2.0.4':
     resolution: {integrity: sha512-ajAl7AjhFstF6waORYNSS49GL5iBKisqJlgvXuprXFKCX9fto4ordlNU3+XMgkMddgeR0WoQQBmKUk0v0dJ4pw==}
@@ -7038,6 +7047,8 @@ snapshots:
   '@types/long@4.0.2': {}
 
   '@types/luxon@3.4.2': {}
+
+  '@types/md5@2.3.6': {}
 
   '@types/ndjson@2.0.4':
     dependencies:

@@ -1,8 +1,9 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { UseMutationOptions, UseQueryOptions, useMutation, useQuery } from '@tanstack/react-query';
-import useWebSocket from 'react-use-websocket';
+import useWebSocket, { ReadyState } from 'react-use-websocket';
 import { migrateToLatest } from '@/moonraker/migrations';
+import { MoonrakerAuthContext } from '@/moonraker/auth-context';
 import type {
 	InFlightRequestCallbacks,
 	InFlightRequestTimeouts,
@@ -34,7 +35,7 @@ import { getLogger } from '@/app/_helpers/logger';
 
 let REQ_ID = 0;
 
-const getWsURL = () => {
+export const getWsURL = () => {
 	const host = getHost();
 	if (host == null || host.trim() == '') {
 		return null;
@@ -87,7 +88,12 @@ export const useMoonraker = (options?: MoonrakerHookOptions) => {
 		[],
 	);
 
-	const { lastJsonMessage, sendJsonMessage, readyState } = useWebSocket<JSONRPCResponse>(wsUrl, {
+	const { authorized } = useContext(MoonrakerAuthContext);
+	const {
+		lastJsonMessage,
+		sendJsonMessage,
+		readyState: socketState,
+	} = useWebSocket<JSONRPCResponse>(wsUrl, {
 		filter: (message) => {
 			if (moonrakerStatus !== 'connected') {
 				return true;
@@ -130,6 +136,8 @@ export const useMoonraker = (options?: MoonrakerHookOptions) => {
 		reconnectInterval: 3000,
 		share: true,
 	});
+	// An open socket is of no use before Moonraker accepts requests on it.
+	const readyState = authorized ? socketState : ReadyState.CONNECTING;
 	const readyStateRef = useRef(readyState);
 	readyStateRef.current = readyState;
 	const [moonrakerStatus, setMoonrakerStatus] = useState<null | MoonrakerStatus>(
