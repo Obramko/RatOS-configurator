@@ -2,6 +2,18 @@
 import { getHost } from '@/helpers/util';
 import { MoonrakerDBItemResponse } from '@/moonraker/types';
 
+/**
+ * Moonraker answers 404 for a key or namespace that does not exist. Any other failure says nothing
+ * about the saved settings, so it must stop the migration instead of being taken for an empty database.
+ */
+const moonrakerFetch = async (url: string, init?: RequestInit) => {
+	const res = await window.fetch(url, init);
+	if (!res.ok && res.status !== 404) {
+		throw new Error(`Moonraker database request failed with HTTP status ${res.status}`);
+	}
+	return res;
+};
+
 interface Migration {
 	version: number;
 	description: string;
@@ -14,7 +26,7 @@ export const migrations: Migration[] = [
 		version: 1,
 		description: "Undo double JSON encoding of RatOS's data",
 		up: async () => {
-			const res = await window.fetch(`http://${getHost()}/server/database/item?namespace=RatOS`);
+			const res = await moonrakerFetch(`http://${getHost()}/server/database/item?namespace=RatOS`);
 			if (res.ok) {
 				const data = (await res.json()) as
 					| { result: MoonrakerDBItemResponse<{ [key: string]: unknown }> }
@@ -27,23 +39,12 @@ export const migrations: Migration[] = [
 					return { result: 'Nothing to migrate' };
 				}
 				for await (const [key, value] of Object.entries(data.result.value)) {
+					let parsed: unknown;
 					try {
-						const parsed = JSON.parse(value as any);
-						console.log('Migrating', key, 'from', value, 'to', parsed);
-						await window.fetch(`http://${getHost()}/server/database/item`, {
-							method: 'POST',
-							headers: {
-								'Content-Type': 'application/json',
-							},
-							body: JSON.stringify({
-								namespace: 'RatOS',
-								key,
-								value: parsed,
-							}),
-						});
+						parsed = JSON.parse(value as any);
 					} catch (e) {
 						console.error('Error migrating', key, value, 'clearing key');
-						await window.fetch(
+						await moonrakerFetch(
 							`http://${getHost()}/server/database/item?namespace=RatOS&key=${encodeURIComponent(key)}`,
 							{
 								method: 'DELETE',
@@ -58,6 +59,18 @@ export const migrations: Migration[] = [
 						);
 						continue;
 					}
+					console.log('Migrating', key, 'from', value, 'to', parsed);
+					await moonrakerFetch(`http://${getHost()}/server/database/item`, {
+						method: 'POST',
+						headers: {
+							'Content-Type': 'application/json',
+						},
+						body: JSON.stringify({
+							namespace: 'RatOS',
+							key,
+							value: parsed,
+						}),
+					});
 				}
 				return { result: `Succesfully decoded ${result.length} keys.\n${result.join('\n')}` };
 			} else {
@@ -66,7 +79,7 @@ export const migrations: Migration[] = [
 		},
 		down: async () => {
 			// drop table
-			const res = await window.fetch(`http://${getHost()}/server/database/item?namespace=RatOS`);
+			const res = await moonrakerFetch(`http://${getHost()}/server/database/item?namespace=RatOS`);
 			if (res.ok) {
 				const data = (await res.json()) as
 					| { result: MoonrakerDBItemResponse<{ [key: string]: unknown }> }
@@ -80,7 +93,7 @@ export const migrations: Migration[] = [
 				const result: string[] = [];
 				for await (const [key, value] of Object.entries(data.result.value)) {
 					const encoded = JSON.stringify(value as any);
-					await window.fetch(`http://${getHost()}/server/database/item`, {
+					await moonrakerFetch(`http://${getHost()}/server/database/item`, {
 						method: 'POST',
 						headers: {
 							'Content-Type': 'application/json',
@@ -102,7 +115,7 @@ export const migrations: Migration[] = [
 		version: 2,
 		description: 'Change caramba printers to v-core-4 / v-chonk',
 		up: async () => {
-			const res = await window.fetch(`http://${getHost()}/server/database/item?namespace=RatOS`);
+			const res = await moonrakerFetch(`http://${getHost()}/server/database/item?namespace=RatOS`);
 			if (res.ok) {
 				const data = (await res.json()) as
 					| { result: MoonrakerDBItemResponse<{ [key: string]: unknown }> }
@@ -120,7 +133,7 @@ export const migrations: Migration[] = [
 						if (migratedValue === value) {
 							continue;
 						}
-						await window.fetch(`http://${getHost()}/server/database/item`, {
+						await moonrakerFetch(`http://${getHost()}/server/database/item`, {
 							method: 'POST',
 							headers: {
 								'Content-Type': 'application/json',
@@ -140,7 +153,7 @@ export const migrations: Migration[] = [
 			}
 		},
 		down: async () => {
-			const res = await window.fetch(`http://${getHost()}/server/database/item?namespace=RatOS`);
+			const res = await moonrakerFetch(`http://${getHost()}/server/database/item?namespace=RatOS`);
 			if (res.ok) {
 				const data = (await res.json()) as
 					| { result: MoonrakerDBItemResponse<{ [key: string]: unknown }> }
@@ -158,7 +171,7 @@ export const migrations: Migration[] = [
 						if (migratedValue === value) {
 							continue;
 						}
-						await window.fetch(`http://${getHost()}/server/database/item`, {
+						await moonrakerFetch(`http://${getHost()}/server/database/item`, {
 							method: 'POST',
 							headers: {
 								'Content-Type': 'application/json',
@@ -181,7 +194,7 @@ export const migrations: Migration[] = [
 ];
 
 export const getCurrentVersion = async (): Promise<number> => {
-	const res = await window.fetch(`http://${getHost()}/server/database/item?namespace=RatOS&key=__db_version`);
+	const res = await moonrakerFetch(`http://${getHost()}/server/database/item?namespace=RatOS&key=__db_version`);
 	if (res.ok) {
 		const data = (await res.json()) as { result: MoonrakerDBItemResponse<number> } | { error: { message: string } };
 		if ('error' in data) {
@@ -193,7 +206,7 @@ export const getCurrentVersion = async (): Promise<number> => {
 };
 
 export const setCurrentVersion = async (version: number) => {
-	await window.fetch(`http://${getHost()}/server/database/item`, {
+	await moonrakerFetch(`http://${getHost()}/server/database/item`, {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json',
