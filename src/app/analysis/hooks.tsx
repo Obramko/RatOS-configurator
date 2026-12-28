@@ -38,6 +38,7 @@ import {
 import { fromWorker } from 'observable-webworker';
 import { Subject, animationFrames, buffer, bufferTime, filter, firstValueFrom, map, share, timeout } from 'rxjs';
 import { getHost } from '@/helpers/util';
+import { authorizeSocketUrl } from '@/moonraker/auth';
 import { PSDResult } from '@/app/analysis/_worker/psd';
 import { TypedArrayPSD } from '@/app/analysis/periodogram';
 import { PSD } from '@/zods/analysis';
@@ -216,8 +217,16 @@ export const useWorker = (
 					},
 					error: onError,
 				});
-			input$.next({ type: WorkCommand.START, payload: { url: wsUrl, sensor: parsedSensor } });
+			let isStopped = false;
+			authorizeSocketUrl(wsUrl)
+				.then((url) => {
+					if (!isStopped) {
+						input$.next({ type: WorkCommand.START, payload: { url, sensor: parsedSensor } });
+					}
+				})
+				.catch(onError);
 			return () => {
+				isStopped = true;
 				firstValueFrom(
 					worker.pipe(
 						filter((output): output is WorkerAccumulationResultOuput => output.type === WorkResult.STOPPED),
