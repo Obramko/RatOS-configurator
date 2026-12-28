@@ -19,6 +19,7 @@ import { ToolheadHelper } from '@/helpers/toolhead';
 import { ErrorMessage } from '@/components/common/error-message';
 import { Banner } from '@/components/common/banner';
 import { Sunset } from 'lucide-react';
+import { downloadFile } from '@/moonraker/api-fetch';
 
 interface SDCardFlashingProps {
 	board: Board;
@@ -70,12 +71,11 @@ export const SDCardFlashing: React.FC<SDCardFlashingProps> = (props) => {
 				variant="primary"
 				onClick={
 					isFirmwareReady
-						? undefined
+						? () => downloadFile(`/configure/api/download-firmware?boardPath=${encodeURIComponent(props.board.path)}`)
 						: () => compile.mutate({ boardPath: props.board.path, toolhead: props.toolhead?.serialize() })
 				}
 				className="w-52 justify-center"
 				disabled={compile.isLoading && !isFirmwareReady}
-				href={isFirmwareReady ? `/api/download-firmware?boardPath=${encodeURIComponent(props.board.path)}` : undefined}
 			>
 				{isFirmwareReady ? (
 					<span>
