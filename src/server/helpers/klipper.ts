@@ -1,38 +1,30 @@
 import { getLogger } from '@/server/helpers/logger';
 import { getErrorMessage } from '@/utils/exception-handling';
-import { MoonrakerPrinterState, MoonrakerPrinterStateErrorEnum, parseMoonrakerHTTPResponse } from '@/zods/moonraker';
+import { MoonrakerError, moonrakerRequest } from '@/server/helpers/moonraker-client';
+import { MoonrakerPrinterState } from '@/zods/moonraker';
 import { ZodError } from 'zod';
 
 /**
  * Query Moonraker for the printer's current print state.
  *
- * This function hits Moonraker's `printer/objects/query?print_stats` endpoint and
- * returns the `state` field from `print_stats`.
+ * This function queries Moonraker's `print_stats` object and returns its `state` field.
  *
- * If Moonraker is offline, failing, or returns unexpected data, this function returns
- * `'error'`.
+ * If Moonraker is failing or returns unexpected data, this function returns `'error'`.
+ * If Moonraker is offline or refuses the request, the state is unknown and this function
+ * throws: callers take `'error'` for a state in which it is safe to restart Klipper.
  */
 export const queryPrinterState = async (): Promise<
 	Zod.output<typeof MoonrakerPrinterState>['status']['print_stats']['state']
 > => {
 	try {
-		const moonrakerRes = await fetch('http://localhost:7125/printer/objects/query?print_stats');
-		if (moonrakerRes)
-			return (await parseMoonrakerHTTPResponse(moonrakerRes, MoonrakerPrinterState)).result.status.print_stats.state;
+		const result = await moonrakerRequest('printer.objects.query', { objects: { print_stats: null } });
+		return MoonrakerPrinterState.parse(result).status.print_stats.state;
 	} catch (e) {
-		if (
-			e instanceof Error &&
-			(e.cause === MoonrakerPrinterStateErrorEnum.MOONRAKER_OFFLINE ||
-				e.cause === MoonrakerPrinterStateErrorEnum.MOONRAKER_INTERNAL_ERROR)
-		) {
+		if ((e instanceof MoonrakerError && !e.isUnauthorized) || e instanceof ZodError) {
 			return 'error';
-		} else if (e instanceof ZodError) {
-			return 'error';
-		} else {
-			throw e;
 		}
+		throw e;
 	}
-	return 'error';
 };
 
 /**
@@ -85,7 +77,7 @@ export const klipperRestart = async (opts?: {
 	}
 
 	try {
-		await fetch('http://localhost:7125/printer/restart', { method: 'POST' });
+		await moonrakerRequest('printer.restart');
 		getLogger().info('Klipper restart command sent successfully.');
 		return true;
 	} catch (e) {
@@ -119,11 +111,7 @@ export type PermittedServices =
 export const serviceRestart = async (service: PermittedServices) => {
 	getLogger().info(`Attempting to restart service ${service} via Moonraker...`);
 	try {
-		await fetch('http://localhost:7125/machine/services/restart', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ service }),
-		});
+		await moonrakerRequest('machine.services.restart', { service });
 		getLogger().info(`${service} restart command sent successfully.`);
 		return true;
 	} catch (e) {
