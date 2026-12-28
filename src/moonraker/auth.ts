@@ -18,6 +18,7 @@ const EXPIRY_MARGIN = 30; // seconds
 /** Access tokens received by this page, by the refresh token they belong to. */
 const refreshedTokens = new Map<string, string>();
 let acceptedLogin: MoonrakerLogin | null = null;
+const acceptedListeners = new Set<() => void>();
 
 const isValid = (token: string | null | undefined): token is string => {
 	try {
@@ -117,10 +118,21 @@ export const logIn = async (username: string, password: string) => {
 /** The login Moonraker asked for and accepted, or null if it works without one. */
 export const setAcceptedLogin = (login: MoonrakerLogin | null) => {
 	acceptedLogin = login;
+	acceptedListeners.forEach((listener) => listener());
+};
+
+export const isLoggedIn = () => acceptedLogin != null;
+
+/** Calls the listener whenever Moonraker accepts this page, with or without a login. */
+export const onAccepted = (listener: () => void) => {
+	acceptedListeners.add(listener);
+	return () => {
+		acceptedListeners.delete(listener);
+	};
 };
 
 /** `fetch` for Moonraker, with the user's login if Moonraker needs one. */
-export const authFetch = async (url: string, init?: RequestInit) => {
+export const authFetch = async (url: RequestInfo | URL, init?: RequestInit) => {
 	const token = acceptedLogin == null ? null : await getAccessToken(acceptedLogin);
 	if (token == null) {
 		return window.fetch(url, init);

@@ -7,6 +7,7 @@ import { Button } from '@/components/common/button';
 import { ErrorMessage } from '@/components/common/error-message';
 import { AlertTriangle, RefreshCw, Download } from 'lucide-react';
 import { getLogger } from '@/app/_helpers/logger';
+import { downloadFile } from '@/moonraker/api-fetch';
 
 interface UpdateLogsErrorFallbackProps {
 	error: Error;
@@ -15,7 +16,7 @@ interface UpdateLogsErrorFallbackProps {
 
 const UpdateLogsErrorFallback: React.FC<UpdateLogsErrorFallbackProps> = ({ error, resetErrorBoundary }) => {
 	const handleDownloadDebugInfo = () => {
-		window.location.href = '/configure/api/debug-zip';
+		downloadFile('/configure/api/debug-zip');
 	};
 
 	return (

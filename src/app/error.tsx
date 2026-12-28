@@ -12,6 +12,7 @@ import { Spinner } from '@/components/common/spinner';
 import { trpc } from '@/utils/trpc';
 import { FileClock, FileCode, FileJson } from 'lucide-react';
 import { formatBytes } from '@/helpers/util';
+import { downloadFile } from '@/moonraker/api-fetch';
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
 	useEffect(() => {
@@ -41,7 +42,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
 						Try again
 					</Button>
 					<Modal
-						onClick={() => (window.location.href = '/configure/api/debug-zip')}
+						onClick={() => downloadFile('/configure/api/debug-zip')}
 						title="This archive may contain sensitive information"
 						wide={true}
 						body="Please inspect the contents of the zip before posting it publically. Make sure you use Moonraker Secrets if configuring moonraker for third party services."

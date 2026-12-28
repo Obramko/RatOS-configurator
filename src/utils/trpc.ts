@@ -1,6 +1,7 @@
 'use client';
 import { createTRPCProxyClient, httpBatchLink } from '@trpc/client';
 import { createTRPCNext } from '@trpc/next';
+import { apiFetch } from '@/moonraker/api-fetch';
 import type { AppRouter } from '@/server/routers/index';
 export type {
 	PrinterRouterLike,
@@ -30,6 +31,7 @@ export const trpc = createTRPCNext<AppRouter>({
 					 **/
 					url: `${getBaseUrl()}/api/trpc`,
 					maxURLLength: 2083, // a suitable size
+					fetch: apiFetch,
 				}),
 			],
 		};
@@ -65,6 +67,7 @@ export const proxyClient = createTRPCProxyClient<AppRouter>({
 			 **/
 			url: `${getBaseUrl()}/api/trpc`,
 			maxURLLength: 2083, // a suitable size
+			fetch: apiFetch,
 		}),
 	],
 });
