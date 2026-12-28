@@ -3,8 +3,9 @@ import { readFile, stat } from 'fs/promises';
 import { existsSync } from 'fs';
 import { serverSchema } from '@/env/schema.mjs';
 import { getLogger } from '@/server/helpers/logger';
+import { requireLogin } from '@/server/helpers/require-login';
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
 	if (req.method !== 'GET') {
 		res.setHeader('Allow', 'GET');
 		return res.status(405).json({
@@ -43,3 +44,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 		});
 	}
 }
+
+export default requireLogin(handler);

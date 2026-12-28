@@ -1,4 +1,5 @@
 import { getLogger } from '@/server/helpers/logger';
+import { requireLogin } from '@/server/helpers/require-login';
 import { appRouter } from '@/server/routers/index';
 import * as trpcNext from '@trpc/server/adapters/next';
 import { ZodError } from 'zod';
@@ -16,7 +17,7 @@ export const config = {
 };
 
 // export API handler
-export default trpcNext.createNextApiHandler({
+const handler = trpcNext.createNextApiHandler({
 	router: appRouter,
 	createContext: () => ({
 		boards: [],
@@ -30,3 +31,5 @@ export default trpcNext.createNextApiHandler({
 		}
 	},
 });
+
+export default requireLogin(handler);
