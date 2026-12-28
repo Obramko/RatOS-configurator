@@ -45,6 +45,7 @@ import { Input } from '@/components/ui/input';
 import { useToolheads } from '@/hooks/useToolheadConfiguration';
 import { KlipperAccelSensorName } from '@/zods/hardware';
 import { getHost } from '@/helpers/util';
+import { authFetch } from '@/moonraker/auth';
 
 SciChartSurface.configure({
 	wasmUrl: '/configure/scichart2d.wasm',
@@ -249,7 +250,7 @@ export const Analysis = () => {
 						if (abort.aborted) {
 							throw new DOMException('Macro run aborted by user', 'AbortError');
 						}
-						const moonrakerReq = await fetch(
+						const moonrakerReq = await authFetch(
 							`http://${getHost()}/printer/objects/query?toolhead=square_corner_velocity`,
 						);
 						let scv = undefined;
