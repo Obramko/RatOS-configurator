@@ -324,6 +324,18 @@ describe('installing a version of Fluidd', () => {
 		);
 	});
 
+	it('keeps the output of its commands off the screen', async () => {
+		writeFileSync(`${root}/bin/nginx`, '#!/bin/bash\necho "syntax is ok" >&2\n', { mode: 0o755 });
+		const originalLog = $.log;
+		const log = vi.fn<Parameters<typeof $.log>, void>();
+		$.log = log;
+
+		await install('fluidd').finally(() => ($.log = originalLog));
+
+		expect(log).toHaveBeenCalled();
+		expect(log.mock.calls.filter(([entry]) => entry.verbose)).toEqual([]);
+	});
+
 	it('needs the nginx configuration of mainsail', async () => {
 		await $`rm ${paths.nginx}/sites-available/mainsail`;
 

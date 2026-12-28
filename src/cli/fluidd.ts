@@ -146,7 +146,8 @@ export const installFluidd = async (
 	try {
 		onProgress(`Downloading the latest release of ${version.repo}`);
 		const url = `https://github.com/${version.repo}/releases/latest/download/fluidd.zip`;
-		const download = await $$({ nothrow: true })`wget -nv ${url} -O ${temporary}/fluidd.zip`;
+		// Not `$$({ nothrow: true })`, that would forget the other options of `$$` and print the output.
+		const download = await $$`wget -nv ${url} -O ${temporary}/fluidd.zip`.nothrow();
 		if (download.exitCode !== 0) {
 			throw new Error(
 				/\b404\b/.test(download.stderr)
@@ -157,7 +158,7 @@ export const installFluidd = async (
 		onStep({ name: `Downloaded ${version.name}`, status: 'success' });
 
 		onProgress('Extracting and checking fluidd.zip');
-		const extraction = await $$({ nothrow: true })`unzip -q ${temporary}/fluidd.zip -d ${downloaded}`;
+		const extraction = await $$`unzip -q ${temporary}/fluidd.zip -d ${downloaded}`.nothrow();
 		if (extraction.exitCode !== 0) {
 			throw new Error(`The downloaded fluidd.zip is damaged: ${extraction.stderr.trim()}`);
 		}
@@ -220,7 +221,7 @@ export const installFluidd = async (
 			await $$`sudo ln -s ${available}/fluidd ${enabled}/fluidd`;
 		}
 		await $$`sudo rm -f ${enabled}/mainsail`;
-		const validation = await $$({ nothrow: true })`sudo nginx -t`;
+		const validation = await $$`sudo nginx -t`.nothrow();
 		if (validation.exitCode !== 0) {
 			throw new Error(`Nginx does not accept its configuration: ${validation.stderr.trim()}`);
 		}
