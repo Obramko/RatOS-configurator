@@ -5,6 +5,7 @@ import { glob } from 'glob';
 import JSZip from 'jszip';
 import { readlink, stat } from 'fs/promises';
 import { getLogger } from '@/server/helpers/logger';
+import { moonrakerRequest } from '@/server/helpers/moonraker-client';
 import { createReadStream } from 'fs';
 
 export const getDebugZipFiles = async () => {
@@ -78,7 +79,7 @@ export const getDebugZipFiles = async () => {
 const getConsoleHistory = async () => {
 	let consoleHistory = JSON.stringify({ result: 'error', msg: 'Failed to fetch console history' });
 	try {
-		consoleHistory = await (await fetch('http://localhost:7125/server/gcode_store?count=1000')).text();
+		consoleHistory = JSON.stringify({ result: await moonrakerRequest('server.gcode_store', { count: 1000 }) });
 	} catch (e) {
 		getLogger().error(
 			e,
