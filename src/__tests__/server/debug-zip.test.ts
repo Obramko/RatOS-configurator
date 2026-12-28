@@ -19,7 +19,10 @@ let moonraker: FakeMoonrakerSocket;
 
 const getConsoleHistory = async () => {
 	const res = Object.assign(new PassThrough(), { setHeader: () => {}, status: () => res }) as any;
-	await handler({ method: 'GET', headers: {} } as NextApiRequest, res as NextApiResponse);
+	await handler(
+		{ method: 'GET', headers: {}, socket: { remoteAddress: '127.0.0.1' } } as NextApiRequest,
+		res as NextApiResponse,
+	);
 	const chunks: Buffer[] = [];
 	for await (const chunk of res) {
 		chunks.push(chunk);

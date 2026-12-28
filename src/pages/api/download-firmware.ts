@@ -6,6 +6,7 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { getBoards } from '@/server/routers/mcu';
 import { fileTypeFromFile } from 'file-type';
 import { serverSchema } from '@/env/schema.mjs';
+import { requireLogin } from '@/server/helpers/require-login';
 
 type DownloadFirmwareSuccessResponseData = Buffer;
 
@@ -13,7 +14,7 @@ interface DownloadFirmwareErrorResponseData extends GenericErrorResponse {}
 
 export type DownloadFirmwareResponseData = DownloadFirmwareSuccessResponseData | DownloadFirmwareErrorResponseData;
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse<DownloadFirmwareResponseData>) {
+async function handler(req: NextApiRequest, res: NextApiResponse<DownloadFirmwareResponseData>) {
 	if (req.method === 'GET') {
 		if (req.query.boardPath == null) {
 			return res.status(405).json({
@@ -58,3 +59,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 		}
 	}
 }
+
+export default requireLogin(handler);

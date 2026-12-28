@@ -7,6 +7,7 @@ import { readlink, stat } from 'fs/promises';
 import { getLogger } from '@/server/helpers/logger';
 import { moonrakerRequest } from '@/server/helpers/moonraker-client';
 import { createReadStream } from 'fs';
+import { requireLogin } from '@/server/helpers/require-login';
 
 export const getDebugZipFiles = async () => {
 	if (process.env.RATOS_CONFIGURATION_PATH == null) {
@@ -94,7 +95,7 @@ const getConsoleHistory = async () => {
 	return consoleHistory;
 };
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
 	try {
 		if (req.method === 'GET') {
 			const files = await getDebugZipFiles();
@@ -147,3 +148,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 		});
 	}
 }
+
+export default requireLogin(handler);
