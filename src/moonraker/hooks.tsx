@@ -260,7 +260,12 @@ export const useMoonraker = (options?: MoonrakerHookOptions) => {
 	useEffect(() => {
 		if (readyState === 1) {
 			(async () => {
-				await migrateToLatest();
+				try {
+					await migrateToLatest();
+				} catch (e) {
+					// The database was left as it is, the next connection tries again.
+					getLogger().error(e, 'Failed to migrate the RatOS database');
+				}
 				onReadyCallbacks.current.forEach((cb) => cb.resolve());
 				onReadyCallbacks.current = [];
 				setMoonrakerStatus('connected');
