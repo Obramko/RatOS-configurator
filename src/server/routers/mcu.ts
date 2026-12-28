@@ -28,6 +28,7 @@ import { PrinterAxis } from '@/zods/motion';
 import { parseBoardPinConfig } from '@/server/helpers/metadata';
 import { getLastPrinterSettings } from '@/server/helpers/printer-settings';
 import { queryPrinterState } from '@/server/helpers/klipper';
+import { moonrakerRequest } from '@/server/helpers/moonraker-client';
 
 const inputSchema = z.object({
 	boardPath: z.string().optional(),
@@ -295,7 +296,7 @@ export const mcuRouter = router({
 			let version = { stdout: '' };
 			let error: any = null;
 			try {
-				await fetch('http://127.0.0.1:7125/machine/services/stop?service=klipper', { method: 'POST' });
+				await moonrakerRequest('machine.services.stop', { service: 'klipper' });
 				version = await promisify(exec)(
 					`${path.join(process.env.KLIPPER_ENV, 'bin', 'python')} ${path.join(
 						scriptRoot,
@@ -306,7 +307,7 @@ export const mcuRouter = router({
 			} catch (e) {
 				error = e;
 			} finally {
-				await fetch('http://127.0.0.1:7125/machine/services/start?service=klipper', { method: 'POST' });
+				await moonrakerRequest('machine.services.start', { service: 'klipper' });
 			}
 			if (error) {
 				throw new TRPCError({
