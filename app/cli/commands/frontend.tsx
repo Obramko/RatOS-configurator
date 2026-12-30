@@ -61,7 +61,7 @@ export const frontend = (program: Command) => {
 					statusColor="greenBright"
 					stepTextColor="white"
 					stepText={[
-						`Fluidd is now available at http://${hostname}.local/. Reload the page twice, the first time may still show the old version.`,
+						`Fluidd is now available at http://${hostname}.local/`,
 						...(settingsFile != null
 							? [`Your previous settings are in ${settingsFile}. Fluidd can restore them under Settings > General.`]
 							: []),

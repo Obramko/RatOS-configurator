@@ -129701,7 +129701,7 @@ var installFluidd = async (version, {
   try {
     onProgress(`Downloading the latest release of ${version.repo}`);
     const url2 = `https://github.com/${version.repo}/releases/latest/download/fluidd.zip`;
-    const download = await $$({ nothrow: true })`wget -nv ${url2} -O ${temporary}/fluidd.zip`;
+    const download = await $$`wget -nv ${url2} -O ${temporary}/fluidd.zip`.nothrow();
     if (download.exitCode !== 0) {
       throw new Error(
         /\b404\b/.test(download.stderr) ? `${version.repo} has no release yet, so there is nothing to install.` : `Could not download ${url2}: ${download.stderr.trim()}`
@@ -129709,7 +129709,7 @@ var installFluidd = async (version, {
     }
     onStep({ name: `Downloaded ${version.name}`, status: "success" });
     onProgress("Extracting and checking fluidd.zip");
-    const extraction = await $$({ nothrow: true })`unzip -q ${temporary}/fluidd.zip -d ${downloaded}`;
+    const extraction = await $$`unzip -q ${temporary}/fluidd.zip -d ${downloaded}`.nothrow();
     if (extraction.exitCode !== 0) {
       throw new Error(`The downloaded fluidd.zip is damaged: ${extraction.stderr.trim()}`);
     }
@@ -129766,7 +129766,7 @@ var installFluidd = async (version, {
       await $$`sudo ln -s ${available}/fluidd ${enabled}/fluidd`;
     }
     await $$`sudo rm -f ${enabled}/mainsail`;
-    const validation = await $$({ nothrow: true })`sudo nginx -t`;
+    const validation = await $$`sudo nginx -t`.nothrow();
     if (validation.exitCode !== 0) {
       throw new Error(`Nginx does not accept its configuration: ${validation.stderr.trim()}`);
     }
@@ -129869,7 +129869,7 @@ var frontend = (program3) => {
             statusColor: "greenBright",
             stepTextColor: "white",
             stepText: [
-              `Fluidd is now available at http://${hostname}.local/. Reload the page twice, the first time may still show the old version.`,
+              `Fluidd is now available at http://${hostname}.local/`,
               ...settingsFile != null ? [`Your previous settings are in ${settingsFile}. Fluidd can restore them under Settings > General.`] : []
             ].join("\n   "),
             stepTextBeforeSteps: true
